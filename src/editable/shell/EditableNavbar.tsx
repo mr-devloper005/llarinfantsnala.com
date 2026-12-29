@@ -3,174 +3,94 @@
 import { useState } from 'react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { Menu, Moon, Search, X, User } from 'lucide-react'
+import { Menu, Search, X } from 'lucide-react'
 import { SITE_CONFIG } from '@/lib/site-config'
-import { useEditableLocalAuthSession } from '@/editable/components/EditableLocalAuthForms'
+import { enabledTasks, taskNavLabel } from '@/editable/content/task-nav'
+import { BrandMark } from '@/editable/components/BrandMark'
+import { ThemeToggle } from '@/editable/shell/ThemeToggle'
 
-const LOGO_IMG = <img src="/favicon.png?v=20260413" alt={SITE_CONFIG.name} className="h-8 w-8 shrink-0 object-contain" />
+const navLinks = [
+  { label: 'Home', href: '/' },
+  ...enabledTasks.map((task) => ({ label: taskNavLabel[task.key], href: task.route })),
+  { label: 'About', href: '/about' },
+  { label: 'Contact', href: '/contact' },
+]
+
+function SearchForm({ className }: { className: string }) {
+  return (
+    <form action="/search" role="search" className={`flex h-10 items-center gap-2.5 rounded-full bg-[var(--slot4-surface-bg)] px-4 shadow-[var(--slot4-card-shadow)] ${className}`}>
+      <button type="submit" aria-label="Search" className="shrink-0 text-[var(--slot4-soft-muted-text)] hover:text-[var(--slot4-accent)]">
+        <Search className="h-4 w-4" />
+      </button>
+      <input
+        name="q"
+        type="search"
+        aria-label="Search posts"
+        placeholder="Search"
+        className="w-full min-w-0 bg-transparent text-sm outline-none focus-visible:!outline-none placeholder:text-[var(--slot4-soft-muted-text)]"
+      />
+    </form>
+  )
+}
 
 export function EditableNavbar() {
   const [open, setOpen] = useState(false)
-  const [showSearch, setShowSearch] = useState(false)
   const pathname = usePathname()
-  const { session, logout } = useEditableLocalAuthSession()
-
-  const enabledTasks = SITE_CONFIG.tasks.filter((t) => t.enabled)
-  const listingTask = enabledTasks.find((t) => t.key === 'listing')
-  const articleTask = enabledTasks.find((t) => t.key === 'article')
-
-  const navLinks = [
-    { label: 'Home', href: '/' },
-    ...(articleTask ? [{ label: 'Articles', href: articleTask.route }] : []),
-    ...(listingTask ? [{ label: 'Listings', href: listingTask.route }] : []),
-    { label: 'Contact', href: '/contact' },
-    { label: 'Create', href: '/create' },
-  ]
+  const isActive = (href: string) => (href === '/' ? pathname === '/' : pathname === href || pathname.startsWith(`${href}/`))
 
   return (
-    <header className="sticky top-0 z-50 border-b border-gray-200 bg-white shadow-sm">
-      <nav className="mx-auto flex h-[64px] w-full max-w-[1280px] items-center gap-3 px-4 sm:px-6">
-        {/* Logo */}
-        <Link href="/" className="mr-3 flex shrink-0 items-center gap-2">
-          {LOGO_IMG}
-          <span className="hidden text-[17px] font-bold tracking-tight text-gray-900 sm:block">
-            {SITE_CONFIG.name}
-          </span>
+    <header className="px-4 pt-4 sm:px-6 lg:px-9 lg:pt-5">
+      <div className="flex min-h-12 items-center gap-4">
+        <Link href="/" className="flex min-w-0 items-center gap-2.5 lg:mr-6">
+          <BrandMark className="h-9 w-9 shrink-0" />
+          <span className="truncate text-base font-medium text-[var(--slot4-heading)]">{SITE_CONFIG.name}</span>
         </Link>
 
-        {/* Desktop nav */}
-        <div className="hidden items-center gap-0.5 lg:flex">
-          {navLinks.map((item) => {
-            const active = item.href === '/' ? pathname === '/' : pathname === item.href || pathname.startsWith(`${item.href}/`)
-            return (
-              <Link
-                key={item.href + item.label}
-                href={item.href}
-                className={`rounded px-3 py-1.5 text-sm font-medium transition ${
-                  active ? 'bg-gray-100 font-semibold text-gray-900' : 'text-gray-600 hover:bg-gray-50 hover:text-gray-900'
-                }`}
-              >
-                {item.label}
-              </Link>
-            )
-          })}
-        </div>
-
-        {/* Right side */}
-        <div className="ml-auto flex items-center gap-2">
-          {/* Search */}
-          {showSearch ? (
-            <form
-              action="/search"
-              className="flex items-center gap-1.5 rounded-lg border border-gray-200 bg-gray-50 px-3 py-1.5"
-            >
-              <Search className="h-3.5 w-3.5 shrink-0 text-gray-400" />
-              <input
-                name="q"
-                type="search"
-                placeholder="Search…"
-                autoFocus
-                className="w-32 bg-transparent text-sm outline-none"
-              />
-              <button type="button" onClick={() => setShowSearch(false)} aria-label="Close search">
-                <X className="h-3.5 w-3.5 text-gray-400" />
-              </button>
-            </form>
-          ) : (
-            <button
-              type="button"
-              onClick={() => setShowSearch(true)}
-              className="flex items-center gap-1.5 rounded-lg border border-gray-200 px-3 py-1.5 text-sm text-gray-500 transition hover:border-gray-300 hover:text-gray-700"
-              aria-label="Search"
-            >
-              <Search className="h-4 w-4" />
-              <span className="hidden sm:inline">Search</span>
-              <kbd className="hidden rounded border border-gray-200 bg-gray-100 px-1 py-0.5 text-[10px] font-mono leading-none sm:inline">
-                Ctrl K
-              </kbd>
-            </button>
-          )}
-
-          {/* Dark mode toggle (UI only) */}
-          <button
-            type="button"
-            className="rounded-lg p-1.5 text-gray-500 transition hover:bg-gray-100 hover:text-gray-700"
-            aria-label="Toggle dark mode"
-          >
-            <Moon className="h-5 w-5" />
-          </button>
-
-          {/* User / auth */}
-          {session ? (
-            <button
-              type="button"
-              onClick={logout}
-              className="rounded-lg p-1.5 text-gray-500 transition hover:bg-gray-100 hover:text-gray-700"
-              aria-label="Logout"
-            >
-              <User className="h-5 w-5" />
-            </button>
-          ) : (
+        <nav aria-label="Main" className="hidden items-center gap-9 lg:flex">
+          {navLinks.map((item) => (
             <Link
-              href="/login"
-              className="rounded-lg p-1.5 text-gray-500 transition hover:bg-gray-100 hover:text-gray-700"
-              aria-label="Login"
+              key={item.href}
+              href={item.href}
+              aria-current={isActive(item.href) ? 'page' : undefined}
+              className={`text-[15px] font-medium transition-colors hover:text-[var(--slot4-accent)] ${isActive(item.href) ? 'text-[var(--slot4-accent)]' : ''}`}
             >
-              <User className="h-5 w-5" />
+              {item.label}
             </Link>
-          )}
+          ))}
+        </nav>
 
-          {/* Mobile hamburger */}
+        <div className="ml-auto flex shrink-0 items-center gap-3 lg:gap-5">
+          <SearchForm className="hidden w-48 md:flex" />
+          <ThemeToggle />
           <button
             type="button"
-            onClick={() => setOpen((v) => !v)}
-            className="rounded-lg p-1.5 text-gray-500 transition hover:bg-gray-100 lg:hidden"
-            aria-label="Toggle menu"
+            onClick={() => setOpen((value) => !value)}
+            aria-expanded={open}
+            aria-controls="mobile-menu"
+            aria-label={open ? 'Close menu' : 'Open menu'}
+            className="flex h-10 w-10 items-center justify-center rounded-full bg-[var(--slot4-surface-bg)] shadow-[var(--slot4-card-shadow)] lg:hidden"
           >
             {open ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
           </button>
         </div>
-      </nav>
+      </div>
 
-      {/* Mobile drawer */}
       {open ? (
-        <div className="border-t border-gray-100 bg-white px-4 py-4 lg:hidden">
-          <form
-            action="/search"
-            className="mb-4 flex items-center gap-2 rounded-lg border border-gray-200 bg-gray-50 px-3 py-2"
-          >
-            <Search className="h-4 w-4 shrink-0 text-gray-400" />
-            <input name="q" type="search" placeholder="Search…" className="flex-1 bg-transparent text-sm outline-none" />
-          </form>
-          <div className="grid gap-0.5">
-            {[
-              ...navLinks,
-              ...(session ? [] : [{ label: 'Login', href: '/login' }]),
-            ].map((item) => {
-              const active = item.href === '/' ? pathname === '/' : pathname.startsWith(item.href)
-              return (
-                <Link
-                  key={item.href + item.label}
-                  href={item.href}
-                  onClick={() => setOpen(false)}
-                  className={`rounded px-3 py-2.5 text-sm font-medium ${
-                    active ? 'bg-blue-50 text-blue-700' : 'text-gray-700 hover:bg-gray-50'
-                  }`}
-                >
-                  {item.label}
-                </Link>
-              )
-            })}
-            {session && (
-              <button
-                type="button"
-                onClick={() => { logout(); setOpen(false) }}
-                className="rounded px-3 py-2.5 text-left text-sm font-medium text-gray-700 hover:bg-gray-50"
+        <div id="mobile-menu" className="mt-4 rounded-[1.5rem] bg-[var(--slot4-surface-bg)] p-3 shadow-[var(--slot4-card-shadow)] lg:hidden">
+          <SearchForm className="mb-2 !bg-[var(--slot4-page-bg)] !shadow-none md:hidden" />
+          <nav aria-label="Mobile" className="grid">
+            {navLinks.map((item) => (
+              <Link
+                key={item.href}
+                href={item.href}
+                onClick={() => setOpen(false)}
+                aria-current={isActive(item.href) ? 'page' : undefined}
+                className={`rounded-2xl px-4 py-3 text-[15px] font-medium ${isActive(item.href) ? 'bg-[var(--slot4-accent-soft)] text-[var(--slot4-heading)]' : ''}`}
               >
-                Logout
-              </button>
-            )}
-          </div>
+                {item.label}
+              </Link>
+            ))}
+          </nav>
         </div>
       ) : null}
     </header>
