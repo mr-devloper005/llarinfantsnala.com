@@ -1,56 +1,74 @@
 /*
   Editable global theme layer.
 
-  Safe for UI editors / AI tools:
-  - Full site background
-  - Global text color
-  - Editable-only typography
-  - Selection color
-  - Scrollbar feel
-  - Article body typography accents
+  Safe for UI editors / AI tools: site background, dark-mode tokens,
+  typography, selection, scrollbar and article body styles.
+  Light tokens live in layouts/design-contract.ts.
 
   Do not add data fetching, scripts, or route logic here.
 */
 
-@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&family=Inter:wght@400;500;600;700&display=swap');
+/*
+  Dark mode. shell/ThemeToggle.tsx keeps <meta name="color-scheme"> in <head>
+  in step with the visitor's choice. The light tokens are inline styles on
+  <body>, hence !important.
+*/
+html:has(meta[name='color-scheme'][content='dark']) body {
+  --slot4-canvas: #0d171b !important;
+  --slot4-frame: #2c3d44 !important;
+  --slot4-page-bg: #16252b !important;
+  --slot4-page-text: #f2f6f8 !important;
+  --slot4-panel-bg: #1d3038 !important;
+  --slot4-surface-bg: #20343c !important;
+  --slot4-muted-text: #b3c1c8 !important;
+  --slot4-soft-muted-text: #9fb0b8 !important;
+  --slot4-heading: #a9dcf5 !important;
+  --slot4-accent: #8fd3f4 !important;
+  --slot4-accent-fill: #8fd3f4 !important;
+  --slot4-accent-soft: #24434f !important;
+  --slot4-on-accent: #0c2530 !important;
+  --slot4-media-bg: #2a4049 !important;
+  --slot4-card-shadow: 0 6px 18px rgba(0, 0, 0, 0.25) !important;
+  --slot4-card-shadow-hover: 0 14px 32px rgba(0, 0, 0, 0.4) !important;
+  --editable-border: #38505a !important;
+}
 
-/* Per-task display + body typefaces (consumed via task-themes.ts). */
-@import url('https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600;9..144,700&family=Space+Grotesk:wght@400;500;600;700&family=Sora:wght@400;500;600;700;800&family=Syne:wght@500;600;700;800&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,500;12..96,600;12..96,700;12..96,800&display=swap');
-@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Serif:wght@400;500;600;700&display=swap');
+html:has(meta[name='color-scheme'][content='dark']) {
+  color-scheme: dark;
+}
 
 body {
-  background-color: var(--slot4-page-bg) !important;
+  background-color: var(--slot4-canvas) !important;
   color: var(--slot4-page-text) !important;
   background-image: var(--slot4-body-gradient) !important;
 }
 
+body::before {
+  display: none;
+}
+
 .editable-site-root {
-  /* Yelp-style clean sans, used for both display and body. */
-  --editable-font-display: 'Inter', system-ui, -apple-system, 'Helvetica Neue', Arial, sans-serif;
-  --editable-font-body: 'Inter', system-ui, -apple-system, 'Helvetica Neue', Arial, sans-serif;
-  /* Premium easing curve used across every hover + transition. */
+  --editable-font-display: var(--font-poppins), system-ui, -apple-system, 'Segoe UI', Arial, sans-serif;
+  --editable-font-body: var(--font-poppins), system-ui, -apple-system, 'Segoe UI', Arial, sans-serif;
   --ease-premium: cubic-bezier(0.22, 1, 0.36, 1);
   font-family: var(--editable-font-body);
 }
 
-/*
-  Site-wide premium motion.
-
-  1. Unify the easing of every existing transition/hover to one refined curve.
-  2. Add a smooth "post open" entry animation that replays on each navigation
-     (driven by EditablePageMotion remounting the content per route).
-  Durations stay defined per-component via Tailwind utilities.
-*/
 .editable-site-root *,
 .editable-site-root *::before,
 .editable-site-root *::after {
   transition-timing-function: var(--ease-premium);
 }
 
+.editable-site-root :is(a, button, input, select, textarea):focus-visible {
+  outline: 2px solid var(--slot4-accent);
+  outline-offset: 2px;
+}
+
 @keyframes editable-enter {
   from {
     opacity: 0;
-    transform: translate3d(0, 22px, 0);
+    transform: translate3d(0, 10px, 0);
   }
   to {
     opacity: 1;
@@ -58,15 +76,26 @@ body {
   }
 }
 
-/* The content region rises + fades on open; `backwards` clears the transform
-   afterwards so sticky sidebars keep working. */
+/* `backwards` clears the transform afterwards so sticky sidebars keep working. */
 .editable-enter > * {
-  animation: editable-enter 0.6s var(--ease-premium) backwards;
-  will-change: transform, opacity;
+  animation: editable-enter 0.35s var(--ease-premium) backwards;
+}
+
+/* Text ring around the hero mark. */
+@keyframes brand-ring-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.brand-ring {
+  transform-origin: center;
+  animation: brand-ring-spin 40s linear infinite;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .editable-enter > * {
+  .editable-enter > *,
+  .brand-ring {
     animation: none;
   }
   .editable-site-root *,
@@ -83,7 +112,7 @@ body {
 .editable-site-root h4,
 .editable-display {
   font-family: var(--editable-font-display);
-  letter-spacing: -0.02em;
+  letter-spacing: -0.005em;
 }
 
 .editable-site-root p,
@@ -91,18 +120,19 @@ body {
 .editable-site-root input,
 .editable-site-root button,
 .editable-site-root textarea,
+.editable-site-root select,
 .editable-site-root label,
 .editable-site-root nav {
   font-family: var(--editable-font-body);
 }
 
 ::selection {
-  background: color-mix(in oklab, var(--slot4-accent-fill) 28%, transparent);
+  background: color-mix(in oklab, var(--slot4-accent) 28%, transparent);
   color: var(--slot4-page-text);
 }
 
 ::-webkit-scrollbar-track {
-  background: color-mix(in oklab, var(--slot4-page-bg) 88%, black);
+  background: var(--slot4-canvas);
 }
 
 ::-webkit-scrollbar-thumb {
@@ -114,10 +144,48 @@ body {
   background: color-mix(in oklab, var(--slot4-accent) 68%, transparent);
 }
 
-.article-content h2 {
-  color: var(--slot4-accent);
+.article-content {
+  overflow-wrap: anywhere;
+}
+
+.article-content p {
+  margin: 0 0 0.75rem;
+}
+
+.article-content :is(h1, h2, h3, h4) {
+  color: var(--slot4-heading);
+  font-size: 1.25rem;
+  font-weight: 500;
+  line-height: 1.4;
+  margin: 1.75rem 0 0.6rem;
+}
+
+.article-content :is(ul, ol) {
+  margin: 0 0 1rem;
+  padding-left: 1.4rem;
+}
+
+.article-content ul {
+  list-style: disc;
+}
+
+.article-content ol {
+  list-style: decimal;
+}
+
+.article-content img {
+  border-radius: 1rem;
+  height: auto;
+  margin: 1.25rem 0;
+  max-width: 100%;
+}
+
+.article-content table {
+  display: block;
+  max-width: 100%;
+  overflow-x: auto;
 }
 
 .article-content a {
-  color: var(--slot4-accent-fill);
+  color: var(--slot4-accent);
 }
